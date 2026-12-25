@@ -1,4 +1,5 @@
 exports.handler = async (event) => {
+  // Refresh deployment after configuring the Gemini secret in Netlify.
   const headers = {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store"
