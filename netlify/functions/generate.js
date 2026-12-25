@@ -31,17 +31,24 @@ exports.handler = async (event) => {
   const prompt = `اكتب قصة قصيرة أصلية ومشوقة من 500 إلى 700 كلمة تقريباً. النوع: ${genre}. فكرة القصة: ${idea}. اللغة المطلوبة: ${language}. اجعل لها عنواناً واضحاً، بداية جذابة، تصاعداً في الأحداث، ونهاية قوية ومفاجئة. لا تكتب تعليمات أو شرحاً خارج القصة.`;
 
   try {
-    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": apiKey
-      },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.9, maxOutputTokens: 1800 }
-      })
-    });
+    // Use Google's newer Free-tier model and retry temporary overload responses.
+    let response;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-helium:generateContent", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey
+        },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.9, maxOutputTokens: 1800 }
+        })
+      });
+
+      if (response.status !== 503 && response.status !== 429 && response.status < 500) break;
+      if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 700 * (2 ** attempt)));
+    }
 
     const data = await response.json();
     if (!response.ok) {
